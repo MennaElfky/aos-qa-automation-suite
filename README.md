@@ -152,6 +152,20 @@ TestNG's summary reports (total passed / failed / skipped per test group) are pr
 
 GitHub Actions workflows live in `.github/workflows/`. The web workflow only compiles the module (`-DskipTests`), so a green check means the code builds, not that the tests passed. Run the suite locally for real results.
 
+
+
+
 ## Team
 
-QA course project at E-JUST. Team leader and repo owner: Menatallah (GitHub: MennaElfky). Each member works on their own branch (for example `member4/cart`) and opens a pull request into `main`.
+DEPI graduation project, Group 1 (QA track). Team leader and repo owner: Menatallah Ehab Elfky.
+
+| # | Member | Test classes |
+|---|---|---|
+| 1 | Mostafa Mohammed Mostafa | RegisterTest, RegisterIntegrationTest |
+| 2 | Mostafa Mohamed Nabhan | LoginTest, LoginIntegrationTest |
+| 3 | Ibrahim Moustafa Ibrahim | HomePageTest, HomeIntegrationTest |
+| 4 | Mai Hemeda Soliman | ShoppingCartTest, CartIntegrationTest |
+| 5 | Ahmed Ayman Moustafa | CheckoutPaymentTest, CheckoutIntegrationTest |
+| 6 | Menatallah Ehab Elfky | ContactUsTest, MainClass, E2ETest |
+
+Each member works on their own branch (for example `member4/cart`) and opens a pull request into `main`.
