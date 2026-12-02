@@ -11,7 +11,12 @@ public class HomePageTest {
     WebDriver driver;
     WebDriverWait wait;
     final String HOME = "https://www.advantageonlineshopping.com/#/";
-    private static final By LOADER = By.cssSelector("div.loader");
+    private static final By[] SEARCH_OVERLAYS = {
+            By.cssSelector("body > div.loader"),
+            By.cssSelector("div.loadingOverlay"),
+            By.cssSelector(".modal-backdrop"),
+            By.id("chatBody")
+    };
 
     @BeforeMethod
     public void start() {
@@ -32,16 +37,27 @@ public class HomePageTest {
 
     private void clickSearchButton() {
         By searchButton = By.id("menuSearch");
-        for (int attempt = 0; attempt < 2; attempt++) {
-            wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
-            try {
-                wait.until(ExpectedConditions.elementToBeClickable(searchButton)).click();
-                return;
-            } catch (TimeoutException | ElementClickInterceptedException e) {
-                if (attempt == 1) {
-                    throw e;
-                }
-            }
+        for (By overlay : SEARCH_OVERLAYS) {
+            wait.until(ExpectedConditions.invisibilityOfElementLocated(overlay));
+        }
+
+        WebElement search = wait.until(
+                ExpectedConditions.visibilityOfElementLocated(searchButton)
+        );
+        ((JavascriptExecutor) driver).executeScript(
+                "arguments[0].scrollIntoView({block:'center'});",
+                search
+        );
+        try {
+            search.click();
+        } catch (ElementClickInterceptedException | StaleElementReferenceException e) {
+            WebElement currentSearch = wait.until(
+                    ExpectedConditions.visibilityOfElementLocated(searchButton)
+            );
+            ((JavascriptExecutor) driver).executeScript(
+                    "arguments[0].click();",
+                    currentSearch
+            );
         }
     }
 
@@ -80,7 +96,9 @@ public class HomePageTest {
     @Test public void TC12_FilterSection() {
         driver.findElement(By.id("speakersImg")).click();
         wait.until(d -> d.getCurrentUrl().toLowerCase().contains("/category/speakers/"));
-        wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(
+                By.cssSelector("body > div.loader")
+        ));
         wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector("div[ui-view]")));
         Assert.assertTrue(wait.until(ExpectedConditions.textToBePresentInElementLocated(
                         By.cssSelector("div[ui-view]"), "FILTER")),

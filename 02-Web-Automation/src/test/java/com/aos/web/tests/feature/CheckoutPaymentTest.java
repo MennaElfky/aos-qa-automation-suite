@@ -14,8 +14,8 @@ import org.testng.annotations.BeforeClass;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
-import java.time.Duration;
 import java.lang.reflect.Method;
+import java.time.Duration;
 import java.util.List;
 
 public class CheckoutPaymentTest {
@@ -50,30 +50,25 @@ public class CheckoutPaymentTest {
         driver.get(BASE_URL + "#/");
         wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
 
+        clearCartIfNeeded();
+
+        driver.get(BASE_URL + "#/");
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
+
         // These tests inspect the order summary; the remaining tests require guest checkout.
         if (testMethod.getName().equals("testCase1") || testMethod.getName().equals("testCase2")) {
             login();
         }
 
-        clearCart();
-
         driver.get(BASE_URL + "#/product/17");
         wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
         WebElement addToCartButton = wait.until(
                 ExpectedConditions.elementToBeClickable(
-                        By.cssSelector("#productProperties button[name='save_to_cart']")
+                        By.name("save_to_cart")
                 )
         );
         addToCartButton.click();
         wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
-        wait.until(currentDriver -> {
-            List<WebElement> counters = currentDriver.findElements(
-                    By.cssSelector("#shoppingCartLink span.cart")
-            );
-            return !counters.isEmpty()
-                    && !counters.get(0).getText().trim().isEmpty()
-                    && Integer.parseInt(counters.get(0).getText().trim()) > 0;
-        });
 
         driver.get(BASE_URL + "#/orderPayment");
         wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
@@ -96,34 +91,34 @@ public class CheckoutPaymentTest {
                 "login-modal input[name='password']"
         )).sendKeys(LOGIN_PASSWORD);
         wait.until(ExpectedConditions.elementToBeClickable(By.id("sign_in_btn"))).click();
-        wait.until(currentDriver -> {
-            List<WebElement> usernames = currentDriver.findElements(
-                    By.cssSelector("span.hi-user.containMiniTitle")
-            );
-            return !usernames.isEmpty()
-                    && usernames.get(0).isDisplayed()
-                    && !usernames.get(0).getText().trim().isEmpty();
-        });
+        wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.cssSelector("span.hi-user.containMiniTitle")
+        ));
     }
 
-    private void clearCart() {
+    private void clearCartIfNeeded() {
         driver.get(BASE_URL + "#/shoppingCart");
         wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
         wait.until(ExpectedConditions.visibilityOfElementLocated(By.id("shoppingCart")));
 
         By removeLinksLocator = By.cssSelector("#shoppingCart table tbody a.remove");
         List<WebElement> removeLinks = driver.findElements(removeLinksLocator);
-        while (!removeLinks.isEmpty()) {
-            int productCount = removeLinks.size();
-            wait.until(ExpectedConditions.elementToBeClickable(removeLinks.get(0))).click();
-            wait.until(currentDriver ->
-                    currentDriver.findElements(removeLinksLocator).size() < productCount
-            );
-            removeLinks = driver.findElements(removeLinksLocator);
+        if (!removeLinks.isEmpty()) {
+            while (!removeLinks.isEmpty()) {
+                WebElement removeLink = wait.until(
+                        ExpectedConditions.elementToBeClickable(removeLinksLocator)
+                );
+                removeLink.click();
+                wait.until(ExpectedConditions.numberOfElementsToBe(
+                        removeLinksLocator, removeLinks.size() - 1
+                ));
+                wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
+                removeLinks = driver.findElements(removeLinksLocator);
+            }
+            wait.until(ExpectedConditions.visibilityOfElementLocated(
+                    By.cssSelector("#shoppingCart div.bigEmptyCart")
+            ));
         }
-        wait.until(ExpectedConditions.visibilityOfElementLocated(
-                By.cssSelector("#shoppingCart div.bigEmptyCart")
-        ));
     }
 
     // TC1: Verify Order Payment page is displayed
