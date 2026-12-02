@@ -50,15 +50,36 @@ public class CheckoutPaymentTest {
         driver.get(BASE_URL + "#/");
         wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
 
-        clearCart();
-
-        driver.get(BASE_URL + "#/");
-        wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
-
         // These tests inspect the order summary; the remaining tests require guest checkout.
         if (testMethod.getName().equals("testCase1") || testMethod.getName().equals("testCase2")) {
             login();
-            clearCart();
+        }
+
+        driver.get(BASE_URL + "#/shoppingCart");
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
+        By cartRowsLocator = By.cssSelector(
+                "#mobileShoppingCart tool-tip-cart tbody tr"
+        );
+        By removeProductLocator = By.cssSelector(
+                "#mobileShoppingCart tool-tip-cart .removeProduct"
+        );
+        wait.until(ExpectedConditions.presenceOfElementLocated(
+                By.cssSelector("#mobileShoppingCart tool-tip-cart")
+        ));
+        List<WebElement> cartRows = driver.findElements(cartRowsLocator);
+        while (!cartRows.isEmpty()) {
+            WebElement removeProduct = wait.until(
+                    ExpectedConditions.visibilityOfElementLocated(removeProductLocator)
+            );
+            ((org.openqa.selenium.JavascriptExecutor) driver).executeScript(
+                    "arguments[0].click();",
+                    removeProduct
+            );
+            wait.until(ExpectedConditions.numberOfElementsToBe(
+                    cartRowsLocator, cartRows.size() - 1
+            ));
+            wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
+            cartRows = driver.findElements(cartRowsLocator);
         }
 
         driver.get(BASE_URL + "#/product/17");
@@ -73,8 +94,16 @@ public class CheckoutPaymentTest {
 
         driver.get(BASE_URL + "#/shoppingCart");
         wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
+        By cartTableLocator = By.cssSelector(
+                "#mobileShoppingCart tool-tip-cart table"
+        );
+        wait.until(ExpectedConditions.presenceOfElementLocated(cartTableLocator));
+        wait.until(ExpectedConditions.visibilityOfElementLocated(cartTableLocator));
         wait.until(ExpectedConditions.numberOfElementsToBe(
-                By.cssSelector("#shoppingCart table tbody tr"), 1
+                cartRowsLocator, 1
+        ));
+        wait.until(ExpectedConditions.visibilityOfElementLocated(
+                cartRowsLocator
         ));
 
         driver.get(BASE_URL + "#/orderPayment");
