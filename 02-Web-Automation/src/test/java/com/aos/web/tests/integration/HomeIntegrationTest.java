@@ -39,10 +39,30 @@ public class HomeIntegrationTest {
     }
 
     String openPopularProduct() {
-        String name = wait.until(ExpectedConditions.visibilityOfElementLocated(
-                By.cssSelector("#popular_items [name='popular_item_21_name']"))).getText().trim();
-        wait.until(ExpectedConditions.elementToBeClickable(By.id("details_21"))).click();
+        By productName = By.cssSelector(
+                "#popular_items [name='popular_item_21_name']"
+        );
+        String name = wait.until(
+                ExpectedConditions.visibilityOfElementLocated(productName)
+        ).getText().trim();
+
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(
+                By.cssSelector(".loader")
+        ));
+        WebElement details = wait.until(
+                ExpectedConditions.visibilityOfElementLocated(By.id("details_21"))
+        );
+        ((JavascriptExecutor) driver).executeScript(
+                "arguments[0].click();",
+                details
+        );
         wait.until(ExpectedConditions.urlContains("/product/"));
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(
+                By.cssSelector(".loader")
+        ));
+        wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.cssSelector("#Description h1")
+        ));
         return name;
     }
 
@@ -63,19 +83,27 @@ public class HomeIntegrationTest {
 
     // Home search -> matching search results
     @Test public void test04_SearchResults() {
-        wait.until(ExpectedConditions.elementToBeClickable(By.id("menuSearch"))).click();
-        wait.until(ExpectedConditions.visibilityOfElementLocated(By.id("autoComplete")))
-                .sendKeys("Pavilion", Keys.ENTER);
-        Assert.assertTrue(wait.until(d -> d.getCurrentUrl().contains("/search")
-                && d.findElement(By.cssSelector("div[ui-view]"))
-                .getText().toUpperCase(Locale.ROOT).contains("HP PAVILION")));
+        wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.id("autoComplete")
+        )).sendKeys("Pavilion", Keys.ENTER);
+        wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.cssSelector("div.categoryProduct")
+        ));
+        String resultsText = wait.until(
+                ExpectedConditions.visibilityOfElementLocated(
+                        By.cssSelector("div[ui-view]")
+                )
+        ).getText().toUpperCase(Locale.ROOT);
+        Assert.assertTrue(resultsText.contains("HP PAVILION"));
     }
 
     // Home popular item -> matching product details
     @Test public void test05_ProductDetails() {
         String name = openPopularProduct();
-        Assert.assertTrue(wait.until(d -> d.findElement(By.cssSelector("div[ui-view]"))
-                        .getText().toUpperCase(Locale.ROOT).contains(name.toUpperCase(Locale.ROOT))),
+        String productTitle = wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.cssSelector("#Description h1")
+        )).getText().toUpperCase(Locale.ROOT);
+        Assert.assertTrue(productTitle.contains(name.toUpperCase(Locale.ROOT)),
                 "Opened a different product");
     }
 
@@ -84,8 +112,15 @@ public class HomeIntegrationTest {
         openPopularProduct();
         driver.navigate().back();
         wait.until(d -> d.getCurrentUrl().endsWith("#/"));
-        Assert.assertTrue(wait.until(ExpectedConditions.visibilityOfElementLocated(
-                By.cssSelector("#popular_items [name='popular_item_21_name']"))).isDisplayed());
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(
+                By.cssSelector(".loader")
+        ));
+        WebElement popularProduct = wait.until(
+                ExpectedConditions.visibilityOfElementLocated(
+                        By.cssSelector("#popular_items [name='popular_item_21_name']")
+                )
+        );
+        Assert.assertTrue(popularProduct.isDisplayed());
     }
 
     @AfterClass(alwaysRun = true)

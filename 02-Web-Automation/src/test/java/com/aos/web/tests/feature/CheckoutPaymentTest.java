@@ -58,6 +58,7 @@ public class CheckoutPaymentTest {
         // These tests inspect the order summary; the remaining tests require guest checkout.
         if (testMethod.getName().equals("testCase1") || testMethod.getName().equals("testCase2")) {
             login();
+            clearCartIfNeeded();
         }
 
         driver.get(BASE_URL + "#/product/17");
@@ -69,6 +70,12 @@ public class CheckoutPaymentTest {
         );
         addToCartButton.click();
         wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
+
+        driver.get(BASE_URL + "#/shoppingCart");
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
+        wait.until(ExpectedConditions.numberOfElementsToBe(
+                By.cssSelector("#shoppingCart table tbody tr"), 1
+        ));
 
         driver.get(BASE_URL + "#/orderPayment");
         wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));

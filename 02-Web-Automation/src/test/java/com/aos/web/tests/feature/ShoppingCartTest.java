@@ -13,7 +13,6 @@ import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
-import org.testng.asserts.SoftAssert;
 
 import java.time.Duration;
 import java.util.List;
@@ -833,25 +832,25 @@ public class ShoppingCartTest {
                     + cartCountBefore + ", after=" + cartCountAfter);
         }
 
-        SoftAssert softAssert = new SoftAssert();
-
-        softAssert.assertFalse(
+        Assert.assertFalse(
                 quantityValue.matches(".*[a-zA-Z].*"),
-                "Bug detected: The Quantity field accepted alphabetic characters."
+                "Bug detected: The Quantity field accepted alphabetic characters. "
+                        + "Expected: no alphabetic characters; actual: '" + quantityValue + "'."
         );
 
-        softAssert.assertFalse(
+        Assert.assertFalse(
                 quantityValue.equalsIgnoreCase("abc"),
-                "Bug detected: The invalid value abc remained visible in the Quantity field."
+                "Bug detected: The invalid value abc remained visible in the Quantity field. "
+                        + "Expected: a sanitized value; actual: '" + quantityValue + "'."
         );
 
-        softAssert.assertEquals(
+        Assert.assertEquals(
                 cartCountAfter,
                 cartCountBefore,
-                "A product must not be added when the Quantity field contains alphabetic input."
+                "A product must not be added when the Quantity field contains alphabetic input. "
+                        + "Expected cart count: " + cartCountBefore
+                        + "; actual cart count: " + cartCountAfter + "."
         );
-
-        softAssert.assertAll();
     }
     @AfterMethod
     public void afterMethod() {
