@@ -288,14 +288,29 @@ public class ContactUsIntegration {
                 "HP ENVY - 17t Touch Laptop should be selected."
         );
 
-        WebElement previousProductList = driver.findElement(productList);
+        By firstProductOption = By.cssSelector(
+                "select[name='productListboxContactUs'] option:nth-of-type(2)"
+        );
+        String previousFirstProduct = wait.until(
+                ExpectedConditions.presenceOfElementLocated(firstProductOption)
+        ).getText().trim();
+
         selectCategory(
                 "Mice"
         );
 
-        wait.until(ExpectedConditions.stalenessOf(previousProductList));
-        wait.until(ExpectedConditions.presenceOfElementLocated(productList));
-        wait.until(ExpectedConditions.visibilityOfElementLocated(productList));
+        WebDriverWait categoryWait = new WebDriverWait(
+                driver,
+                Duration.ofSeconds(20)
+        );
+        categoryWait.ignoring(StaleElementReferenceException.class);
+        categoryWait.until(currentDriver ->
+                !currentDriver.findElement(firstProductOption)
+                        .getText()
+                        .trim()
+                        .equals(previousFirstProduct)
+        );
+
         waitUntilProductsLoad();
 
         WebElement refreshedProductList = wait.until(
