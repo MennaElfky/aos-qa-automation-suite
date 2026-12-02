@@ -6,6 +6,8 @@ import org.openqa.selenium.Keys;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
 import org.testng.Assert;
 import org.testng.annotations.AfterClass;
 import org.testng.annotations.AfterMethod;
@@ -14,10 +16,12 @@ import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
 import java.util.List;
+import java.time.Duration;
 
 public class LoginIntegrationTest {
 
     WebDriver driver;
+    WebDriverWait wait;
 
     // ===== Selectors (from the provided HTML) =====
     private static final String USER_ICON        = "#menuUserLink";
@@ -35,12 +39,15 @@ public class LoginIntegrationTest {
     public void beforeClass() {
         driver = new ChromeDriver();
         driver.manage().window().maximize();
+        wait = new WebDriverWait(driver, Duration.ofSeconds(20));
     }
 
     @BeforeMethod
     public void beforeMethod() throws InterruptedException {
         driver.navigate().to("https://www.advantageonlineshopping.com/#/");
-        Thread.sleep(3000);
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(
+                By.cssSelector("body > div.loader")
+        ));
     }
 
     // ---------------------------------------------------------------- helpers
@@ -49,8 +56,15 @@ public class LoginIntegrationTest {
     }
 
     private void openLoginWindow() throws InterruptedException {
-        jsClick(driver.findElement(By.cssSelector(USER_ICON)));
-        Thread.sleep(1500);
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(
+                By.cssSelector("body > div.loader")
+        ));
+        jsClick(wait.until(ExpectedConditions.elementToBeClickable(
+                By.cssSelector(USER_ICON)
+        )));
+        wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.cssSelector("login-modal .PopUp")
+        ));
     }
 
     private boolean isLoggedIn() {
@@ -64,7 +78,9 @@ public class LoginIntegrationTest {
     @Test
     public void testCase1() throws InterruptedException {
         openLoginWindow();
-        driver.findElement(By.cssSelector(USERNAME_INPUT)).sendKeys("mostafanabhan");
+        wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.cssSelector(USERNAME_INPUT)
+        )).sendKeys("mostafanabhan");
         String urlBefore = driver.getCurrentUrl();
         String textBefore = driver.findElement(By.tagName("body")).getText().toLowerCase();
 
@@ -87,7 +103,12 @@ public class LoginIntegrationTest {
     public void testCase2() throws InterruptedException {
         openLoginWindow();
         String mainWindow = driver.getWindowHandle();
-        driver.findElement(By.cssSelector(FACEBOOK_BTN)).click();
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(
+                By.cssSelector("body > div.loader")
+        ));
+        wait.until(ExpectedConditions.elementToBeClickable(
+                By.cssSelector(FACEBOOK_BTN)
+        )).click();
         Thread.sleep(3000);
 
         String pageText = driver.findElement(By.tagName("body")).getText().toLowerCase();

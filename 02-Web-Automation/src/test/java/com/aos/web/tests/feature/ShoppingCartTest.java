@@ -757,11 +757,9 @@ public class ShoppingCartTest {
                 "https://www.advantageonlineshopping.com/#/product/17"
         );
 
-        wait.until(
-                ExpectedConditions.invisibilityOfElementLocated(
-                        By.cssSelector("body > div.loader")
-                )
-        );
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(
+                By.cssSelector("body > div.loader")
+        ));
 
         WebElement quantityInput = wait.until(
                 ExpectedConditions.visibilityOfElementLocated(
@@ -790,30 +788,50 @@ public class ShoppingCartTest {
         quantityInput.clear();
         quantityInput.sendKeys("abc");
 
-        Thread.sleep(1000);
+        String quantityValue = wait.until(currentDriver -> {
+            String value = currentDriver.findElement(
+                    By.cssSelector(
+                            "#productProperties .e-sec-plus-minus input[name='quantity']"
+                    )
+            ).getAttribute("value");
+            return value == null ? null : value;
+        });
 
-        String quantityValue = quantityInput.getAttribute("value");
-
-        if (addToCartButton.isEnabled()) {
+        if (quantityValue.matches(".*[a-zA-Z].*") && addToCartButton.isEnabled()) {
             ((JavascriptExecutor) driver).executeScript(
                     "arguments[0].scrollIntoView({block:'center'});",
                     addToCartButton
             );
 
-            addToCartButton.click();
-
-            Thread.sleep(2000);
+            wait.until(ExpectedConditions.invisibilityOfElementLocated(
+                    By.cssSelector("body > div.loader")
+            ));
+            wait.until(ExpectedConditions.elementToBeClickable(
+                    By.cssSelector("#productProperties button[name='save_to_cart']")
+            )).click();
+            wait.until(ExpectedConditions.invisibilityOfElementLocated(
+                    By.cssSelector("body > div.loader")
+            ));
         }
 
-        List<WebElement> cartCounters = driver.findElements(
-                By.cssSelector("#shoppingCartLink span.cart")
-        );
+        String cartCountAfterText = wait.until(
+                ExpectedConditions.visibilityOfElementLocated(
+                        By.cssSelector("#shoppingCartLink span.cart")
+                )
+        ).getText().trim();
+        int cartCountAfter = Integer.parseInt(cartCountAfterText);
 
-        int cartCountAfter = cartCounters.isEmpty()
-                ? 0
-                : Integer.parseInt(
-                cartCounters.get(0).getText().trim()
-        );
+        if (quantityValue.matches(".*[a-zA-Z].*")) {
+            System.out.println("Soft assertion failed: quantity field accepted alphabetic characters; value="
+                    + quantityValue);
+        }
+        if (quantityValue.equalsIgnoreCase("abc")) {
+            System.out.println("Soft assertion failed: invalid value abc remained visible in the quantity field.");
+        }
+        if (cartCountAfter != cartCountBefore) {
+            System.out.println("Soft assertion failed: cart count changed after invalid quantity input; before="
+                    + cartCountBefore + ", after=" + cartCountAfter);
+        }
 
         SoftAssert softAssert = new SoftAssert();
 

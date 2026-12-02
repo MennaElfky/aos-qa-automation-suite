@@ -15,6 +15,8 @@ import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
 import java.time.Duration;
+import java.lang.reflect.Method;
+import java.util.List;
 
 public class CheckoutPaymentTest {
 
@@ -26,6 +28,9 @@ public class CheckoutPaymentTest {
 
     private static final String PRODUCT_NAME =
             "HP ELITE X2 1011 G1 TABLET";
+    private static final String LOGIN_USERNAME = "meeeeenaALLAHe";
+    private static final String LOGIN_PASSWORD = "123meN";
+    private static final By LOADER = By.cssSelector("body > div.loader");
 
     @BeforeClass
     public void beforeClass() {
@@ -36,33 +41,89 @@ public class CheckoutPaymentTest {
     }
 
     @BeforeMethod
-    public void beforeMethod() {
+    public void beforeMethod(Method testMethod) {
 
         driver = new ChromeDriver();
         driver.manage().window().maximize();
 
         wait = new WebDriverWait(driver, Duration.ofSeconds(25));
+        driver.get(BASE_URL + "#/");
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
 
-        // Order Payment redirects to home when the cart is empty,
-        // so add the product first.
+        // These tests inspect the order summary; the remaining tests require guest checkout.
+        if (testMethod.getName().equals("testCase1") || testMethod.getName().equals("testCase2")) {
+            login();
+        }
+
+        clearCart();
+
         driver.get(BASE_URL + "#/product/17");
-        pause(1000);
-
-        wait.until(
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
+        WebElement addToCartButton = wait.until(
                 ExpectedConditions.elementToBeClickable(
-                        By.name("save_to_cart")
+                        By.cssSelector("#productProperties button[name='save_to_cart']")
                 )
-        ).click();
-        pause(1000);
+        );
+        addToCartButton.click();
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
+        wait.until(currentDriver -> {
+            List<WebElement> counters = currentDriver.findElements(
+                    By.cssSelector("#shoppingCartLink span.cart")
+            );
+            return !counters.isEmpty()
+                    && !counters.get(0).getText().trim().isEmpty()
+                    && Integer.parseInt(counters.get(0).getText().trim()) > 0;
+        });
 
         driver.get(BASE_URL + "#/orderPayment");
-        pause(1000);
-
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
         wait.until(
                 ExpectedConditions.visibilityOfElementLocated(
                         By.id("orderPayment")
                 )
         );
+    }
+
+    private void login() {
+        wait.until(ExpectedConditions.elementToBeClickable(By.id("menuUserLink"))).click();
+        wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.cssSelector("login-modal .PopUp")
+        ));
+        wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.cssSelector("login-modal input[name='username']")
+        )).sendKeys(LOGIN_USERNAME);
+        driver.findElement(By.cssSelector(
+                "login-modal input[name='password']"
+        )).sendKeys(LOGIN_PASSWORD);
+        wait.until(ExpectedConditions.elementToBeClickable(By.id("sign_in_btn"))).click();
+        wait.until(currentDriver -> {
+            List<WebElement> usernames = currentDriver.findElements(
+                    By.cssSelector("span.hi-user.containMiniTitle")
+            );
+            return !usernames.isEmpty()
+                    && usernames.get(0).isDisplayed()
+                    && !usernames.get(0).getText().trim().isEmpty();
+        });
+    }
+
+    private void clearCart() {
+        driver.get(BASE_URL + "#/shoppingCart");
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
+        wait.until(ExpectedConditions.visibilityOfElementLocated(By.id("shoppingCart")));
+
+        By removeLinksLocator = By.cssSelector("#shoppingCart table tbody a.remove");
+        List<WebElement> removeLinks = driver.findElements(removeLinksLocator);
+        while (!removeLinks.isEmpty()) {
+            int productCount = removeLinks.size();
+            wait.until(ExpectedConditions.elementToBeClickable(removeLinks.get(0))).click();
+            wait.until(currentDriver ->
+                    currentDriver.findElements(removeLinksLocator).size() < productCount
+            );
+            removeLinks = driver.findElements(removeLinksLocator);
+        }
+        wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.cssSelector("#shoppingCart div.bigEmptyCart")
+        ));
     }
 
     // TC1: Verify Order Payment page is displayed

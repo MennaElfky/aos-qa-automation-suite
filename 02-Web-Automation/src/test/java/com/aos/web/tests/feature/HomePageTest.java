@@ -11,6 +11,7 @@ public class HomePageTest {
     WebDriver driver;
     WebDriverWait wait;
     final String HOME = "https://www.advantageonlineshopping.com/#/";
+    private static final By LOADER = By.cssSelector("div.loader");
 
     @BeforeMethod
     public void start() {
@@ -22,11 +23,26 @@ public class HomePageTest {
     }
 
     void search(String word) {
-        wait.until(ExpectedConditions.elementToBeClickable(By.id("menuSearch"))).click();
+        clickSearchButton();
         WebElement input = wait.until(ExpectedConditions.visibilityOfElementLocated(By.id("autoComplete")));
         input.clear();
         input.sendKeys(word, Keys.ENTER);
         // No URL wait here: the search results (including no-results) are verified in each test.
+    }
+
+    private void clickSearchButton() {
+        By searchButton = By.id("menuSearch");
+        for (int attempt = 0; attempt < 2; attempt++) {
+            wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
+            try {
+                wait.until(ExpectedConditions.elementToBeClickable(searchButton)).click();
+                return;
+            } catch (TimeoutException | ElementClickInterceptedException e) {
+                if (attempt == 1) {
+                    throw e;
+                }
+            }
+        }
     }
 
     String page() {
@@ -64,7 +80,10 @@ public class HomePageTest {
     @Test public void TC12_FilterSection() {
         driver.findElement(By.id("speakersImg")).click();
         wait.until(d -> d.getCurrentUrl().toLowerCase().contains("/category/speakers/"));
-        Assert.assertTrue(wait.until(d -> page().contains("FILTER")),
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
+        wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector("div[ui-view]")));
+        Assert.assertTrue(wait.until(ExpectedConditions.textToBePresentInElementLocated(
+                        By.cssSelector("div[ui-view]"), "FILTER")),
                 "TC-12: Filter section should be visible");
     }
 

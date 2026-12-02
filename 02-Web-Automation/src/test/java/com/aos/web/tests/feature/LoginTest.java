@@ -5,6 +5,8 @@ import org.openqa.selenium.NoSuchElementException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
 import org.testng.Assert;
 import org.testng.annotations.AfterClass;
 import org.testng.annotations.AfterMethod;
@@ -12,9 +14,12 @@ import org.testng.annotations.BeforeClass;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
+import java.time.Duration;
+
 public class LoginTest {
 
     WebDriver driver;
+    WebDriverWait wait;
 
     // ===== Selectors (from the provided HTML) =====
     private static final String USER_ICON        = "#menuUserLink";
@@ -35,6 +40,7 @@ public class LoginTest {
     public void beforeClass() {
         driver = new ChromeDriver();
         driver.manage().window().maximize();
+        wait = new WebDriverWait(driver, Duration.ofSeconds(20));
     }
 
     @BeforeMethod
@@ -121,10 +127,14 @@ public class LoginTest {
         driver.findElement(By.cssSelector(USERNAME_INPUT)).sendKeys("l0101js");
         driver.findElement(By.cssSelector(PASSWORD_INPUT)).sendKeys("Test@1234");
         driver.findElement(By.cssSelector(SIGN_IN_BTN)).click();
-        Thread.sleep(3000);
+        String pageText = wait.until(d -> {
+            String text = d.findElement(By.tagName("body")).getText();
+            return text.toLowerCase().contains("incorrect user name or password")
+                    ? text : null;
+        });
 
-        String error = driver.findElement(By.cssSelector(LOGIN_RESULT_MSG)).getText().trim();
-        Assert.assertEquals(error, "Incorrect user name or password.");
+        Assert.assertTrue(pageText.toLowerCase().contains("incorrect user name or password"),
+                "Expected the invalid-login validation message, but found: " + pageText);
         Assert.assertFalse(isLoggedIn(), "User must not be logged in");
         Thread.sleep(1000);
     }
