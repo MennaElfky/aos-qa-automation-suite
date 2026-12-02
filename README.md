@@ -107,6 +107,7 @@ Note: single-class runs through IntelliJ or Maven do not use `MainClass`, so the
 ## Reports
 
 ### 1. Bug Report (HTML)
+<img width="1600" height="651" alt="WhatsApp Image 2026-12-02 at 8 04 50 PM" src="https://github.com/user-attachments/assets/aeffc8d4-78ff-4b07-85ef-6cfc61f2b1bc" />
 
 Generated automatically by `BugReportListener` at the end of every run started from `MainClass`.
 
@@ -122,6 +123,10 @@ Generated automatically by `BugReportListener` at the end of every run started f
 - For the expected result and steps of each bug, see the matching manual bug report / test case sheet.
 
 ### 2. Summary Report (HTML)
+
+<img width="1841" height="540" alt="image" src="https://github.com/user-attachments/assets/2bf74987-c6a6-4e97-b63d-a095075e7edf" />
+
+
 
 TestNG's summary reports (total passed / failed / skipped per test group) are produced only when the default reporters are enabled. In IntelliJ: Run -> Edit Configurations -> your TestNG configuration -> Listeners tab -> check "Use default reporters". Without this checkbox the summary report is not generated.
 
