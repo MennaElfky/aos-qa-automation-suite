@@ -279,42 +279,33 @@ public class ContactUsIntegration {
                 "HP ENVY - 17t Touch Laptop"
         );
 
+        String selectedProduct = new Select(
+                wait.until(ExpectedConditions.visibilityOfElementLocated(productList))
+        ).getFirstSelectedOption().getText().trim();
         Assert.assertEquals(
-                products.getFirstSelectedOption()
-                        .getText()
-                        .trim(),
+                selectedProduct,
                 "HP ENVY - 17t Touch Laptop",
                 "HP ENVY - 17t Touch Laptop should be selected."
         );
 
+        WebElement previousProductList = driver.findElement(productList);
         selectCategory(
                 "Mice"
         );
 
-        wait.until(currentDriver -> {
-            Select refreshedProducts = new Select(
-                    currentDriver.findElement(
-                            productList
-                    )
-            );
-
-            String selectedProduct =
-                    refreshedProducts
-                            .getFirstSelectedOption()
-                            .getText()
-                            .trim();
-
-            return !selectedProduct.equals(
-                    "HP ENVY - 17t Touch Laptop"
-            );
-        });
-
+        wait.until(ExpectedConditions.stalenessOf(previousProductList));
+        wait.until(ExpectedConditions.presenceOfElementLocated(productList));
+        wait.until(ExpectedConditions.visibilityOfElementLocated(productList));
         waitUntilProductsLoad();
 
+        WebElement refreshedProductList = wait.until(
+                ExpectedConditions.presenceOfElementLocated(productList)
+        );
+        refreshedProductList = wait.until(
+                ExpectedConditions.visibilityOf(refreshedProductList)
+        );
         Select refreshedProducts = new Select(
-                driver.findElement(
-                        productList
-                )
+                refreshedProductList
         );
 
         Assert.assertNotEquals(

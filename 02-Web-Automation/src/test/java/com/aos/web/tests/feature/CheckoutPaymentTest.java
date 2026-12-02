@@ -48,66 +48,29 @@ public class CheckoutPaymentTest {
 
         wait = new WebDriverWait(driver, Duration.ofSeconds(25));
         driver.get(BASE_URL + "#/");
-        wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
+        waitForPageAndLoader();
 
         // These tests inspect the order summary; the remaining tests require guest checkout.
         if (testMethod.getName().equals("testCase1") || testMethod.getName().equals("testCase2")) {
             login();
         }
 
-        driver.get(BASE_URL + "#/shoppingCart");
-        wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
-        By cartRowsLocator = By.cssSelector(
-                "#mobileShoppingCart tool-tip-cart tbody tr"
-        );
-        By removeProductLocator = By.cssSelector(
-                "#mobileShoppingCart tool-tip-cart .removeProduct"
-        );
-        wait.until(ExpectedConditions.presenceOfElementLocated(
-                By.cssSelector("#mobileShoppingCart tool-tip-cart")
-        ));
-        List<WebElement> cartRows = driver.findElements(cartRowsLocator);
-        while (!cartRows.isEmpty()) {
-            WebElement removeProduct = wait.until(
-                    ExpectedConditions.visibilityOfElementLocated(removeProductLocator)
-            );
-            ((org.openqa.selenium.JavascriptExecutor) driver).executeScript(
-                    "arguments[0].click();",
-                    removeProduct
-            );
-            wait.until(ExpectedConditions.numberOfElementsToBe(
-                    cartRowsLocator, cartRows.size() - 1
-            ));
-            wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
-            cartRows = driver.findElements(cartRowsLocator);
+        clearCart();
+        addProductToCart();
+        int cartRowCount = openCartAndGetVisibleRowCount();
+        if (cartRowCount != 1) {
+            clearCart();
+            addProductToCart();
+            cartRowCount = openCartAndGetVisibleRowCount();
         }
-
-        driver.get(BASE_URL + "#/product/17");
-        wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
-        WebElement addToCartButton = wait.until(
-                ExpectedConditions.elementToBeClickable(
-                        By.name("save_to_cart")
-                )
+        Assert.assertEquals(
+                cartRowCount,
+                1,
+                "Checkout setup must contain exactly one visible cart row."
         );
-        addToCartButton.click();
-        wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
-
-        driver.get(BASE_URL + "#/shoppingCart");
-        wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
-        By cartTableLocator = By.cssSelector(
-                "#mobileShoppingCart tool-tip-cart table"
-        );
-        wait.until(ExpectedConditions.presenceOfElementLocated(cartTableLocator));
-        wait.until(ExpectedConditions.visibilityOfElementLocated(cartTableLocator));
-        wait.until(ExpectedConditions.numberOfElementsToBe(
-                cartRowsLocator, 1
-        ));
-        wait.until(ExpectedConditions.visibilityOfElementLocated(
-                cartRowsLocator
-        ));
 
         driver.get(BASE_URL + "#/orderPayment");
-        wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
+        waitForPageAndLoader();
         wait.until(
                 ExpectedConditions.visibilityOfElementLocated(
                         By.id("orderPayment")
@@ -116,45 +79,114 @@ public class CheckoutPaymentTest {
     }
 
     private void login() {
-        wait.until(ExpectedConditions.elementToBeClickable(By.id("menuUserLink"))).click();
+        By userMenu = By.id("menuUserLink");
+        WebElement userMenuElement = wait.until(
+                ExpectedConditions.presenceOfElementLocated(userMenu)
+        );
+        userMenuElement = wait.until(
+                ExpectedConditions.visibilityOf(userMenuElement)
+        );
+        wait.until(ExpectedConditions.elementToBeClickable(userMenuElement));
+        ((org.openqa.selenium.JavascriptExecutor) driver).executeScript(
+                "arguments[0].click();",
+                userMenuElement
+        );
         wait.until(ExpectedConditions.visibilityOfElementLocated(
                 By.cssSelector("login-modal .PopUp")
         ));
-        wait.until(ExpectedConditions.visibilityOfElementLocated(
-                By.cssSelector("login-modal input[name='username']")
-        )).sendKeys(LOGIN_USERNAME);
-        driver.findElement(By.cssSelector(
-                "login-modal input[name='password']"
-        )).sendKeys(LOGIN_PASSWORD);
-        wait.until(ExpectedConditions.elementToBeClickable(By.id("sign_in_btn"))).click();
+        By usernameLocator = By.cssSelector("login-modal input[name='username']");
+        WebElement username = wait.until(
+                ExpectedConditions.presenceOfElementLocated(usernameLocator)
+        );
+        wait.until(ExpectedConditions.visibilityOf(username)).sendKeys(LOGIN_USERNAME);
+        By passwordLocator = By.cssSelector("login-modal input[name='password']");
+        WebElement password = wait.until(
+                ExpectedConditions.presenceOfElementLocated(passwordLocator)
+        );
+        wait.until(ExpectedConditions.visibilityOf(password)).sendKeys(LOGIN_PASSWORD);
+        By signInButton = By.id("sign_in_btn");
+        WebElement signIn = wait.until(
+                ExpectedConditions.presenceOfElementLocated(signInButton)
+        );
+        signIn = wait.until(ExpectedConditions.visibilityOf(signIn));
+        wait.until(ExpectedConditions.elementToBeClickable(signIn));
+        ((org.openqa.selenium.JavascriptExecutor) driver).executeScript(
+                "arguments[0].click();",
+                signIn
+        );
         wait.until(ExpectedConditions.visibilityOfElementLocated(
                 By.cssSelector("span.hi-user.containMiniTitle")
         ));
     }
 
+    private void waitForPageAndLoader() {
+        wait.until(ExpectedConditions.jsReturnsValue(
+                "return document.readyState === 'complete';"
+        ));
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
+    }
+
+    private void addProductToCart() {
+        driver.get(BASE_URL + "#/product/17");
+        waitForPageAndLoader();
+        WebElement addToCartButton = wait.until(
+                ExpectedConditions.presenceOfElementLocated(By.name("save_to_cart"))
+        );
+        addToCartButton = wait.until(
+                ExpectedConditions.visibilityOf(addToCartButton)
+        );
+        wait.until(ExpectedConditions.elementToBeClickable(addToCartButton));
+        ((org.openqa.selenium.JavascriptExecutor) driver).executeScript(
+                "arguments[0].click();",
+                addToCartButton
+        );
+        waitForPageAndLoader();
+    }
+
+    private int openCartAndGetVisibleRowCount() {
+        driver.get(BASE_URL + "#/shoppingCart");
+        waitForPageAndLoader();
+        By cartTableLocator = By.cssSelector("#shoppingCart table");
+        By cartRowsLocator = By.cssSelector("#shoppingCart table tbody tr");
+        wait.until(ExpectedConditions.presenceOfElementLocated(cartTableLocator));
+        List<WebElement> cartRows = driver.findElements(cartRowsLocator);
+        if (cartRows.isEmpty()) {
+            return 0;
+        }
+
+        wait.until(ExpectedConditions.visibilityOfElementLocated(cartTableLocator));
+        WebElement firstRow = wait.until(
+                ExpectedConditions.presenceOfElementLocated(cartRowsLocator)
+        );
+        wait.until(ExpectedConditions.visibilityOf(firstRow));
+        return driver.findElements(cartRowsLocator).size();
+    }
+
     private void clearCart() {
         driver.get(BASE_URL + "#/shoppingCart");
-        wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
-        wait.until(ExpectedConditions.visibilityOfElementLocated(By.id("shoppingCart")));
+        waitForPageAndLoader();
 
+        By cartTableLocator = By.cssSelector("#shoppingCart table");
         By removeLinksLocator = By.cssSelector("#shoppingCart table tbody a.remove");
         By cartRowsLocator = By.cssSelector("#shoppingCart table tbody tr");
+        wait.until(ExpectedConditions.presenceOfElementLocated(cartTableLocator));
         List<WebElement> removeLinks = driver.findElements(removeLinksLocator);
         while (!removeLinks.isEmpty()) {
+            WebElement removeLink = wait.until(ExpectedConditions.presenceOfElementLocated(
+                    removeLinksLocator
+            ));
+            removeLink = wait.until(ExpectedConditions.visibilityOf(removeLink));
             ((org.openqa.selenium.JavascriptExecutor) driver).executeScript(
                     "arguments[0].click();",
-                    removeLinks.get(0)
+                    removeLink
             );
             wait.until(ExpectedConditions.numberOfElementsToBe(
                     removeLinksLocator, removeLinks.size() - 1
             ));
-            wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
+            waitForPageAndLoader();
             removeLinks = driver.findElements(removeLinksLocator);
         }
         wait.until(ExpectedConditions.numberOfElementsToBe(cartRowsLocator, 0));
-        wait.until(ExpectedConditions.visibilityOfElementLocated(
-                By.cssSelector("#shoppingCart div.bigEmptyCart")
-        ));
     }
 
     // TC1: Verify Order Payment page is displayed

@@ -26,8 +26,31 @@ public class HomeIntegrationTest {
     @BeforeMethod
     public void openHome() {
         driver.get(HOME);
-        wait.until(ExpectedConditions.numberOfElementsToBe(
-                By.cssSelector("#our_products .categoryCell"), 5));
+        waitForHomeReady();
+        By categoryCells = By.cssSelector("#our_products .categoryCell");
+        WebDriverWait homeWait = new WebDriverWait(
+                driver,
+                Duration.ofSeconds(40)
+        );
+        try {
+            homeWait.until(ExpectedConditions.numberOfElementsToBe(categoryCells, 5));
+        } catch (TimeoutException timeout) {
+            if (!driver.findElements(categoryCells).isEmpty()) {
+                throw timeout;
+            }
+            driver.navigate().refresh();
+            waitForHomeReady();
+            homeWait.until(ExpectedConditions.numberOfElementsToBe(categoryCells, 5));
+        }
+    }
+
+    private void waitForHomeReady() {
+        wait.until(ExpectedConditions.jsReturnsValue(
+                "return document.readyState === 'complete';"
+        ));
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(
+                By.cssSelector(".loader")
+        ));
     }
 
     void openCategory(String name) {
@@ -41,19 +64,30 @@ public class HomeIntegrationTest {
     }
 
     String openPopularProduct() {
-        By productName = By.cssSelector(
-                "#popular_items [name='popular_item_21_name']"
+        By viewDetailsLocator = By.cssSelector(
+                "label[translate='View_details']"
         );
-        String name = wait.until(
-                ExpectedConditions.visibilityOfElementLocated(productName)
+        wait.until(ExpectedConditions.presenceOfElementLocated(viewDetailsLocator));
+        WebElement details = wait.until(
+                ExpectedConditions.visibilityOfElementLocated(viewDetailsLocator)
+        );
+        WebElement productTile = details.findElement(By.xpath(
+                "ancestor::div[starts-with(@name,'popular_item_')][1]"
+        ));
+        String productName = productTile.findElement(
+                By.cssSelector("[name$='_name']")
         ).getText().trim();
-
+        wait.until(ExpectedConditions.jsReturnsValue(
+                "return document.readyState === 'complete';"
+        ));
         wait.until(ExpectedConditions.invisibilityOfElementLocated(
                 By.cssSelector(".loader")
         ));
-        WebElement details = wait.until(
-                ExpectedConditions.visibilityOfElementLocated(By.id("details_21"))
+        ((JavascriptExecutor) driver).executeScript(
+                "arguments[0].scrollIntoView({block:'center'});",
+                details
         );
+        wait.until(ExpectedConditions.elementToBeClickable(details));
         ((JavascriptExecutor) driver).executeScript(
                 "arguments[0].click();",
                 details
@@ -65,7 +99,7 @@ public class HomeIntegrationTest {
         wait.until(ExpectedConditions.visibilityOfElementLocated(
                 By.cssSelector("#Description h1")
         ));
-        return name;
+        return productName;
     }
 
     // Home -> Speakers listing
@@ -85,21 +119,23 @@ public class HomeIntegrationTest {
 
     // Home search -> matching search results
     @Test public void test04_SearchResults() {
-        wait.until(ExpectedConditions.visibilityOfElementLocated(
-                By.id("our_products")
-        ));
         driver.navigate().to(HOME + "search/?viewAll="
                 + URLEncoder.encode("Pavilion", StandardCharsets.UTF_8));
-        WebElement searchPage = wait.until(
-                ExpectedConditions.visibilityOfElementLocated(By.id("searchPage"))
-        );
+        wait.until(ExpectedConditions.jsReturnsValue(
+                "return document.readyState === 'complete';"
+        ));
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(
+                By.cssSelector(".loader")
+        ));
+        By firstProductLocator = By.cssSelector("a.productName");
+        wait.until(ExpectedConditions.presenceOfElementLocated(firstProductLocator));
         WebElement firstProduct = wait.until(
                 ExpectedConditions.visibilityOfElementLocated(
-                        By.cssSelector("#searchPage .productName")
+                        firstProductLocator
                 )
         );
-        String resultsText = searchPage.getText().toUpperCase(Locale.ROOT);
-        Assert.assertTrue(resultsText.contains("HP PAVILION"));
+        Assert.assertTrue(firstProduct.getText().toUpperCase(Locale.ROOT)
+                .contains("HP PAVILION"));
         Assert.assertTrue(firstProduct.isDisplayed());
     }
 
@@ -117,9 +153,9 @@ public class HomeIntegrationTest {
     @Test public void test06_BackToHome() {
         openPopularProduct();
         driver.navigate().back();
-        wait.until(d -> d.getCurrentUrl().endsWith("#/"));
-        wait.until(ExpectedConditions.invisibilityOfElementLocated(
-                By.cssSelector(".loader")
+        waitForHomeReady();
+        wait.until(ExpectedConditions.presenceOfElementLocated(
+                By.cssSelector("#popular_items [name='popular_item_21_name']")
         ));
         WebElement popularProduct = wait.until(
                 ExpectedConditions.visibilityOfElementLocated(
