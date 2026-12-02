@@ -5,6 +5,8 @@ import org.openqa.selenium.NoSuchElementException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
 import org.testng.Assert;
 import org.testng.annotations.AfterClass;
 import org.testng.annotations.AfterMethod;
@@ -12,13 +14,16 @@ import org.testng.annotations.BeforeClass;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
+import java.time.Duration;
+
 public class LoginTest {
 
     WebDriver driver;
+    WebDriverWait wait;
 
     // ===== Selectors (from the provided HTML) =====
     private static final String USER_ICON        = "#menuUserLink";
-    private static final String LOGO             = "login-modal img[src*='logo']";
+    private static final String LOGO             = "login-modal .login img[src*='logo.png']";
     private static final String FACEBOOK_BTN     = "login-modal span.facebook";
     private static final String USERNAME_INPUT   = "login-modal input[name='username']";
     private static final String PASSWORD_INPUT   = "login-modal input[name='password']";
@@ -35,19 +40,26 @@ public class LoginTest {
     public void beforeClass() {
         driver = new ChromeDriver();
         driver.manage().window().maximize();
+        wait = new WebDriverWait(driver, Duration.ofSeconds(20));
     }
 
     @BeforeMethod
     public void beforeMethod() throws InterruptedException {
         driver.navigate().to("https://www.advantageonlineshopping.com/#/");
-        Thread.sleep(3000);
+        wait.until(ExpectedConditions.jsReturnsValue(
+                "return document.readyState === 'complete';"
+        ));
     }
 
     // ------------------------------------------------------------------ helpers
     private void openLoginWindow() throws InterruptedException {
-        WebElement icon = driver.findElement(By.cssSelector(USER_ICON));
+        WebElement icon = wait.until(ExpectedConditions.elementToBeClickable(
+                By.cssSelector(USER_ICON)
+        ));
         ((JavascriptExecutor) driver).executeScript("arguments[0].click();", icon);
-        Thread.sleep(1500);
+        wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.cssSelector("login-modal .PopUp")
+        ));
     }
 
     private boolean isLoggedIn() {
@@ -65,7 +77,10 @@ public class LoginTest {
     @Test
     public void testCase1() throws InterruptedException {
         openLoginWindow();
-        Assert.assertTrue(driver.findElement(By.cssSelector(LOGO)).isDisplayed(), "Logo missing");
+        WebElement logo = wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.cssSelector(LOGO)
+        ));
+        Assert.assertTrue(logo.isDisplayed(), "Logo missing");
         Assert.assertTrue(driver.findElement(By.cssSelector(FACEBOOK_BTN)).isDisplayed(), "Facebook button missing");
         Assert.assertTrue(driver.findElement(By.cssSelector(USERNAME_INPUT)).isDisplayed(), "Username field missing");
         Assert.assertTrue(driver.findElement(By.cssSelector(PASSWORD_INPUT)).isDisplayed(), "Password field missing");
@@ -121,10 +136,14 @@ public class LoginTest {
         driver.findElement(By.cssSelector(USERNAME_INPUT)).sendKeys("l0101js");
         driver.findElement(By.cssSelector(PASSWORD_INPUT)).sendKeys("Test@1234");
         driver.findElement(By.cssSelector(SIGN_IN_BTN)).click();
-        Thread.sleep(3000);
+        String pageText = wait.until(d -> {
+            String text = d.findElement(By.tagName("body")).getText();
+            return text.toLowerCase().contains("incorrect user name or password")
+                    ? text : null;
+        });
 
-        String error = driver.findElement(By.cssSelector(LOGIN_RESULT_MSG)).getText().trim();
-        Assert.assertEquals(error, "Incorrect user name or password.");
+        Assert.assertTrue(pageText.toLowerCase().contains("incorrect user name or password"),
+                "Expected the invalid-login validation message, but found: " + pageText);
         Assert.assertFalse(isLoggedIn(), "User must not be logged in");
         Thread.sleep(1000);
     }

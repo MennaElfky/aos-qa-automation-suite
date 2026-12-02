@@ -13,7 +13,6 @@ import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
-import org.testng.asserts.SoftAssert;
 
 import java.time.Duration;
 import java.util.List;
@@ -757,11 +756,9 @@ public class ShoppingCartTest {
                 "https://www.advantageonlineshopping.com/#/product/17"
         );
 
-        wait.until(
-                ExpectedConditions.invisibilityOfElementLocated(
-                        By.cssSelector("body > div.loader")
-                )
-        );
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(
+                By.cssSelector("body > div.loader")
+        ));
 
         WebElement quantityInput = wait.until(
                 ExpectedConditions.visibilityOfElementLocated(
@@ -790,50 +787,70 @@ public class ShoppingCartTest {
         quantityInput.clear();
         quantityInput.sendKeys("abc");
 
-        Thread.sleep(1000);
+        String quantityValue = wait.until(currentDriver -> {
+            String value = currentDriver.findElement(
+                    By.cssSelector(
+                            "#productProperties .e-sec-plus-minus input[name='quantity']"
+                    )
+            ).getAttribute("value");
+            return value == null ? null : value;
+        });
 
-        String quantityValue = quantityInput.getAttribute("value");
-
-        if (addToCartButton.isEnabled()) {
+        if (quantityValue.matches(".*[a-zA-Z].*") && addToCartButton.isEnabled()) {
             ((JavascriptExecutor) driver).executeScript(
                     "arguments[0].scrollIntoView({block:'center'});",
                     addToCartButton
             );
 
-            addToCartButton.click();
-
-            Thread.sleep(2000);
+            wait.until(ExpectedConditions.invisibilityOfElementLocated(
+                    By.cssSelector("body > div.loader")
+            ));
+            wait.until(ExpectedConditions.elementToBeClickable(
+                    By.cssSelector("#productProperties button[name='save_to_cart']")
+            )).click();
+            wait.until(ExpectedConditions.invisibilityOfElementLocated(
+                    By.cssSelector("body > div.loader")
+            ));
         }
 
-        List<WebElement> cartCounters = driver.findElements(
-                By.cssSelector("#shoppingCartLink span.cart")
-        );
+        String cartCountAfterText = wait.until(
+                ExpectedConditions.visibilityOfElementLocated(
+                        By.cssSelector("#shoppingCartLink span.cart")
+                )
+        ).getText().trim();
+        int cartCountAfter = Integer.parseInt(cartCountAfterText);
 
-        int cartCountAfter = cartCounters.isEmpty()
-                ? 0
-                : Integer.parseInt(
-                cartCounters.get(0).getText().trim()
-        );
+        if (quantityValue.matches(".*[a-zA-Z].*")) {
+            System.out.println("Soft assertion failed: quantity field accepted alphabetic characters; value="
+                    + quantityValue);
+        }
+        if (quantityValue.equalsIgnoreCase("abc")) {
+            System.out.println("Soft assertion failed: invalid value abc remained visible in the quantity field.");
+        }
+        if (cartCountAfter != cartCountBefore) {
+            System.out.println("Soft assertion failed: cart count changed after invalid quantity input; before="
+                    + cartCountBefore + ", after=" + cartCountAfter);
+        }
 
-        SoftAssert softAssert = new SoftAssert();
-
-        softAssert.assertFalse(
+        Assert.assertFalse(
                 quantityValue.matches(".*[a-zA-Z].*"),
-                "Bug detected: The Quantity field accepted alphabetic characters."
+                "Bug detected: The Quantity field accepted alphabetic characters. "
+                        + "Expected: no alphabetic characters; actual: '" + quantityValue + "'."
         );
 
-        softAssert.assertFalse(
+        Assert.assertFalse(
                 quantityValue.equalsIgnoreCase("abc"),
-                "Bug detected: The invalid value abc remained visible in the Quantity field."
+                "Bug detected: The invalid value abc remained visible in the Quantity field. "
+                        + "Expected: a sanitized value; actual: '" + quantityValue + "'."
         );
 
-        softAssert.assertEquals(
+        Assert.assertEquals(
                 cartCountAfter,
                 cartCountBefore,
-                "A product must not be added when the Quantity field contains alphabetic input."
+                "A product must not be added when the Quantity field contains alphabetic input. "
+                        + "Expected cart count: " + cartCountBefore
+                        + "; actual cart count: " + cartCountAfter + "."
         );
-
-        softAssert.assertAll();
     }
     @AfterMethod
     public void afterMethod() {

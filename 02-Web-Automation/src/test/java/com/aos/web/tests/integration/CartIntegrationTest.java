@@ -411,22 +411,18 @@ public void testCase3() throws InterruptedException {
                 : currentProductName;
     });
 
-    WebElement miniCartQuantityElement = wait.until(
-            ExpectedConditions.visibilityOfElementLocated(
-                    By.xpath(
-                            "//ul[contains(@class,'desktop-handler')]" +
-                                    "//tool-tip-cart" +
-                                    "//tbody/tr[1]" +
-                                    "//td[2]//label[contains(normalize-space(.),'QTY:')]"
-                    )
-            )
+    By miniCartQuantityLocator = By.xpath(
+            "//ul[contains(@class,'desktop-handler')]" +
+                    "//tool-tip-cart" +
+                    "//tbody/tr[1]" +
+                    "//td[2]//label[contains(normalize-space(.),'QTY:')]"
     );
+    wait.until(ExpectedConditions.textToBePresentInElementLocated(
+            miniCartQuantityLocator,
+            String.valueOf(expectedQuantity)
+    ));
 
-    wait.until(currentDriver ->
-            !miniCartQuantityElement.getText().trim().isEmpty()
-    );
-
-    String miniCartQuantity = miniCartQuantityElement
+    String miniCartQuantity = driver.findElement(miniCartQuantityLocator)
             .getText()
             .replace("QTY:", "")
             .trim();
@@ -670,9 +666,16 @@ public void testCase3() throws InterruptedException {
                 By.cssSelector("label.productName")
         ).getText().trim();
 
-        cartRows.get(0)
-                .findElement(By.cssSelector("a.remove"))
-                .click();
+        waitForLoader();
+        WebElement removeLink = wait.until(
+                ExpectedConditions.visibilityOfElementLocated(
+                        By.cssSelector("#shoppingCart table tbody tr:first-child a.remove")
+                )
+        );
+        ((JavascriptExecutor) driver).executeScript(
+                "arguments[0].click();",
+                removeLink
+        );
 
         wait.until(currentDriver ->
                 currentDriver.findElements(

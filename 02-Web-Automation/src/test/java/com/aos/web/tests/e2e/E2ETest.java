@@ -91,6 +91,9 @@ public class E2ETest {
         options.addArguments("--disable-popup-blocking");
 
         driver = new ChromeDriver(options);
+        driver.manage().timeouts().pageLoadTimeout(
+                Duration.ofSeconds(120)
+        );
         wait = new WebDriverWait(
                 driver,
                 Duration.ofSeconds(60)
@@ -339,9 +342,17 @@ public class E2ETest {
     }
 
     private void openHomePage() {
-        driver.get(
-                "https://www.advantageonlineshopping.com/#/"
-        );
+        String homeUrl = "https://www.advantageonlineshopping.com/#/";
+        for (int attempt = 0; attempt < 2; attempt++) {
+            try {
+                driver.get(homeUrl);
+                break;
+            } catch (WebDriverException e) {
+                if (attempt == 1) {
+                    throw e;
+                }
+            }
+        }
 
         waitForPageReady();
         waitForLoader();

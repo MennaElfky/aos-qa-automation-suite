@@ -279,42 +279,48 @@ public class ContactUsIntegration {
                 "HP ENVY - 17t Touch Laptop"
         );
 
+        String selectedProduct = new Select(
+                wait.until(ExpectedConditions.visibilityOfElementLocated(productList))
+        ).getFirstSelectedOption().getText().trim();
         Assert.assertEquals(
-                products.getFirstSelectedOption()
-                        .getText()
-                        .trim(),
+                selectedProduct,
                 "HP ENVY - 17t Touch Laptop",
                 "HP ENVY - 17t Touch Laptop should be selected."
         );
+
+        By firstProductOption = By.cssSelector(
+                "select[name='productListboxContactUs'] option:nth-of-type(2)"
+        );
+        String previousFirstProduct = wait.until(
+                ExpectedConditions.presenceOfElementLocated(firstProductOption)
+        ).getText().trim();
 
         selectCategory(
                 "Mice"
         );
 
-        wait.until(currentDriver -> {
-            Select refreshedProducts = new Select(
-                    currentDriver.findElement(
-                            productList
-                    )
-            );
-
-            String selectedProduct =
-                    refreshedProducts
-                            .getFirstSelectedOption()
-                            .getText()
-                            .trim();
-
-            return !selectedProduct.equals(
-                    "HP ENVY - 17t Touch Laptop"
-            );
-        });
+        WebDriverWait categoryWait = new WebDriverWait(
+                driver,
+                Duration.ofSeconds(20)
+        );
+        categoryWait.ignoring(StaleElementReferenceException.class);
+        categoryWait.until(currentDriver ->
+                !currentDriver.findElement(firstProductOption)
+                        .getText()
+                        .trim()
+                        .equals(previousFirstProduct)
+        );
 
         waitUntilProductsLoad();
 
+        WebElement refreshedProductList = wait.until(
+                ExpectedConditions.presenceOfElementLocated(productList)
+        );
+        refreshedProductList = wait.until(
+                ExpectedConditions.visibilityOf(refreshedProductList)
+        );
         Select refreshedProducts = new Select(
-                driver.findElement(
-                        productList
-                )
+                refreshedProductList
         );
 
         Assert.assertNotEquals(
