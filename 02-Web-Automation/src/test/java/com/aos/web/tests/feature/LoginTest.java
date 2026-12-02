@@ -23,7 +23,7 @@ public class LoginTest {
 
     // ===== Selectors (from the provided HTML) =====
     private static final String USER_ICON        = "#menuUserLink";
-    private static final String LOGO             = "login-modal img[src*='logo']";
+    private static final String LOGO             = "login-modal .login img[src*='logo.png']";
     private static final String FACEBOOK_BTN     = "login-modal span.facebook";
     private static final String USERNAME_INPUT   = "login-modal input[name='username']";
     private static final String PASSWORD_INPUT   = "login-modal input[name='password']";
@@ -46,14 +46,20 @@ public class LoginTest {
     @BeforeMethod
     public void beforeMethod() throws InterruptedException {
         driver.navigate().to("https://www.advantageonlineshopping.com/#/");
-        Thread.sleep(3000);
+        wait.until(ExpectedConditions.jsReturnsValue(
+                "return document.readyState === 'complete';"
+        ));
     }
 
     // ------------------------------------------------------------------ helpers
     private void openLoginWindow() throws InterruptedException {
-        WebElement icon = driver.findElement(By.cssSelector(USER_ICON));
+        WebElement icon = wait.until(ExpectedConditions.elementToBeClickable(
+                By.cssSelector(USER_ICON)
+        ));
         ((JavascriptExecutor) driver).executeScript("arguments[0].click();", icon);
-        Thread.sleep(1500);
+        wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.cssSelector("login-modal .PopUp")
+        ));
     }
 
     private boolean isLoggedIn() {
@@ -71,7 +77,10 @@ public class LoginTest {
     @Test
     public void testCase1() throws InterruptedException {
         openLoginWindow();
-        Assert.assertTrue(driver.findElement(By.cssSelector(LOGO)).isDisplayed(), "Logo missing");
+        WebElement logo = wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.cssSelector(LOGO)
+        ));
+        Assert.assertTrue(logo.isDisplayed(), "Logo missing");
         Assert.assertTrue(driver.findElement(By.cssSelector(FACEBOOK_BTN)).isDisplayed(), "Facebook button missing");
         Assert.assertTrue(driver.findElement(By.cssSelector(USERNAME_INPUT)).isDisplayed(), "Username field missing");
         Assert.assertTrue(driver.findElement(By.cssSelector(PASSWORD_INPUT)).isDisplayed(), "Password field missing");

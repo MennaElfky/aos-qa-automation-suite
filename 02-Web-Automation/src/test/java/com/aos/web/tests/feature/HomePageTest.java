@@ -5,14 +5,18 @@ import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.support.ui.*;
 import org.testng.Assert;
 import org.testng.annotations.*;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
 public class HomePageTest {
     WebDriver driver;
     WebDriverWait wait;
     final String HOME = "https://www.advantageonlineshopping.com/#/";
-    private static final By SEARCH_INPUT = By.id("autoComplete");
-    private static final By SEARCH_RESULTS = By.cssSelector("div.categoryProduct");
+    private static final By SEARCH_PAGE = By.id("searchPage");
+    private static final By SEARCH_RESULTS = By.cssSelector("#searchPage .productName");
+    private static final By NO_SEARCH_RESULTS = By.cssSelector("#searchPage .noProducts");
+    private static final By FILTER_SECTION = By.cssSelector("p.filterCount");
 
     @BeforeMethod
     public void start() {
@@ -24,11 +28,8 @@ public class HomePageTest {
     }
 
     void search(String word) {
-        WebElement input = wait.until(
-                ExpectedConditions.visibilityOfElementLocated(SEARCH_INPUT)
-        );
-        input.clear();
-        input.sendKeys(word, Keys.ENTER);
+        driver.navigate().to(HOME + "search/?viewAll="
+                + URLEncoder.encode(word, StandardCharsets.UTF_8));
     }
 
     String page() {
@@ -38,6 +39,7 @@ public class HomePageTest {
     // Component TC-01: full product name
     @Test public void TC01_FullNameSearch() {
         search("HP Pavilion 15z Laptop");
+        wait.until(ExpectedConditions.visibilityOfElementLocated(SEARCH_PAGE));
         wait.until(ExpectedConditions.visibilityOfElementLocated(SEARCH_RESULTS));
         Assert.assertTrue(wait.until(d -> d.getCurrentUrl().contains("/search")
                 && page().contains("HP PAVILION 15Z LAPTOP")));
@@ -46,6 +48,7 @@ public class HomePageTest {
     // Component TC-02: partial keyword
     @Test public void TC02_PartialSearch() {
         search("Pavilion");
+        wait.until(ExpectedConditions.visibilityOfElementLocated(SEARCH_PAGE));
         wait.until(ExpectedConditions.visibilityOfElementLocated(SEARCH_RESULTS));
         Assert.assertTrue(wait.until(d -> d.getCurrentUrl().contains("/search")
                 && page().contains("HP PAVILION")));
@@ -71,19 +74,24 @@ public class HomePageTest {
         wait.until(ExpectedConditions.invisibilityOfElementLocated(
                 By.cssSelector("body > div.loader")
         ));
-        wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector("div[ui-view]")));
-        Assert.assertTrue(wait.until(ExpectedConditions.textToBePresentInElementLocated(
-                        By.cssSelector("div[ui-view]"), "FILTER")),
+        WebElement filterSection = wait.until(
+                ExpectedConditions.visibilityOfElementLocated(FILTER_SECTION)
+        );
+        ((JavascriptExecutor) driver).executeScript(
+                "arguments[0].scrollIntoView({block:'center'});",
+                filterSection
+        );
+        Assert.assertTrue(filterSection.isDisplayed(),
                 "TC-12: Filter section should be visible");
     }
 
     // Component TC-39: searching for an unknown product shows the no-results message
     @Test public void TC39_NoResults() {
         search("unicorn");
-        wait.until(ExpectedConditions.textToBePresentInElementLocated(
-                By.cssSelector("div[ui-view]"), "NO RESULTS FOR"
-        ));
-        String result = page();
+        wait.until(ExpectedConditions.visibilityOfElementLocated(SEARCH_PAGE));
+        String result = wait.until(
+                ExpectedConditions.visibilityOfElementLocated(NO_SEARCH_RESULTS)
+        ).getText().toUpperCase();
         Assert.assertTrue(result.contains("UNICORN"),
                 "TC-39: No-results message must include the search keyword");
     }

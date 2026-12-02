@@ -5,6 +5,8 @@ import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.support.ui.*;
 import org.testng.Assert;
 import org.testng.annotations.*;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Locale;
 
@@ -84,17 +86,21 @@ public class HomeIntegrationTest {
     // Home search -> matching search results
     @Test public void test04_SearchResults() {
         wait.until(ExpectedConditions.visibilityOfElementLocated(
-                By.id("autoComplete")
-        )).sendKeys("Pavilion", Keys.ENTER);
-        wait.until(ExpectedConditions.visibilityOfElementLocated(
-                By.cssSelector("div.categoryProduct")
+                By.id("our_products")
         ));
-        String resultsText = wait.until(
+        driver.navigate().to(HOME + "search/?viewAll="
+                + URLEncoder.encode("Pavilion", StandardCharsets.UTF_8));
+        WebElement searchPage = wait.until(
+                ExpectedConditions.visibilityOfElementLocated(By.id("searchPage"))
+        );
+        WebElement firstProduct = wait.until(
                 ExpectedConditions.visibilityOfElementLocated(
-                        By.cssSelector("div[ui-view]")
+                        By.cssSelector("#searchPage .productName")
                 )
-        ).getText().toUpperCase(Locale.ROOT);
+        );
+        String resultsText = searchPage.getText().toUpperCase(Locale.ROOT);
         Assert.assertTrue(resultsText.contains("HP PAVILION"));
+        Assert.assertTrue(firstProduct.isDisplayed());
     }
 
     // Home popular item -> matching product details

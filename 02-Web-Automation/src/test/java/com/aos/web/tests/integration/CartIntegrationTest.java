@@ -666,9 +666,16 @@ public void testCase3() throws InterruptedException {
                 By.cssSelector("label.productName")
         ).getText().trim();
 
-        cartRows.get(0)
-                .findElement(By.cssSelector("a.remove"))
-                .click();
+        waitForLoader();
+        WebElement removeLink = wait.until(
+                ExpectedConditions.visibilityOfElementLocated(
+                        By.cssSelector("#shoppingCart table tbody tr:first-child a.remove")
+                )
+        );
+        ((JavascriptExecutor) driver).executeScript(
+                "arguments[0].click();",
+                removeLink
+        );
 
         wait.until(currentDriver ->
                 currentDriver.findElements(

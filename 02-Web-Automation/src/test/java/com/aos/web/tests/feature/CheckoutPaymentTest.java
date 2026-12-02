@@ -50,7 +50,7 @@ public class CheckoutPaymentTest {
         driver.get(BASE_URL + "#/");
         wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
 
-        clearCartIfNeeded();
+        clearCart();
 
         driver.get(BASE_URL + "#/");
         wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
@@ -58,7 +58,7 @@ public class CheckoutPaymentTest {
         // These tests inspect the order summary; the remaining tests require guest checkout.
         if (testMethod.getName().equals("testCase1") || testMethod.getName().equals("testCase2")) {
             login();
-            clearCartIfNeeded();
+            clearCart();
         }
 
         driver.get(BASE_URL + "#/product/17");
@@ -103,29 +103,29 @@ public class CheckoutPaymentTest {
         ));
     }
 
-    private void clearCartIfNeeded() {
+    private void clearCart() {
         driver.get(BASE_URL + "#/shoppingCart");
         wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
         wait.until(ExpectedConditions.visibilityOfElementLocated(By.id("shoppingCart")));
 
         By removeLinksLocator = By.cssSelector("#shoppingCart table tbody a.remove");
+        By cartRowsLocator = By.cssSelector("#shoppingCart table tbody tr");
         List<WebElement> removeLinks = driver.findElements(removeLinksLocator);
-        if (!removeLinks.isEmpty()) {
-            while (!removeLinks.isEmpty()) {
-                WebElement removeLink = wait.until(
-                        ExpectedConditions.elementToBeClickable(removeLinksLocator)
-                );
-                removeLink.click();
-                wait.until(ExpectedConditions.numberOfElementsToBe(
-                        removeLinksLocator, removeLinks.size() - 1
-                ));
-                wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
-                removeLinks = driver.findElements(removeLinksLocator);
-            }
-            wait.until(ExpectedConditions.visibilityOfElementLocated(
-                    By.cssSelector("#shoppingCart div.bigEmptyCart")
+        while (!removeLinks.isEmpty()) {
+            ((org.openqa.selenium.JavascriptExecutor) driver).executeScript(
+                    "arguments[0].click();",
+                    removeLinks.get(0)
+            );
+            wait.until(ExpectedConditions.numberOfElementsToBe(
+                    removeLinksLocator, removeLinks.size() - 1
             ));
+            wait.until(ExpectedConditions.invisibilityOfElementLocated(LOADER));
+            removeLinks = driver.findElements(removeLinksLocator);
         }
+        wait.until(ExpectedConditions.numberOfElementsToBe(cartRowsLocator, 0));
+        wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.cssSelector("#shoppingCart div.bigEmptyCart")
+        ));
     }
 
     // TC1: Verify Order Payment page is displayed
